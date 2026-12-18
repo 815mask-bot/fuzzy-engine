@@ -1,0 +1,17 @@
+{
+  "name": "일일업무일지",
+  "short_name": "업무일지",
+  "description": "날짜·장소·근무시간을 기록하고 월간·주간 합계를 확인하는 독립 업무일지 앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#1c6758",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c6758" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>일일업무일지</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --paper: #fffdf8;
+      --paper-alt: #f9f6ee;
+      --ink: #1e232a;
+      --ink-muted: #666d78;
+      --line: #e2dcd0;
+      --line-strong: #c9c0b0;
+      --accent: #1c6758;
+      --accent-soft: #e4f0ec;
+      --accent-ink: #ffffff;
+      --danger: #c0392b;
+      --danger-soft: #fbeae8;
+      --sat: #2563eb;
+      --badge-blue: #1e88e5;
+      --badge-orange: #ea580c;
+      --badge-lunch: #eef4f2;
+      --badge-dinner: #f5efe6;
+      --shadow: 0 4px 16px rgba(30, 35, 42, 0.06);
+      --float-shadow: 0 10px 28px rgba(28, 103, 88, 0.28);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141619;
+        --paper: #1c1f24;
+        --paper-alt: #23272e;
+        --ink: #eef1f5;
+        --ink-muted: #9aa3b0;
+        --line: #2e333c;
+        --line-strong: #424955;
+        --accent: #38a38c;
+        --accent-soft: #1b332e;
+        --accent-ink: #0c1715;
+        --danger: #e56b5f;
+        --danger-soft: #381f1d;
+        --sat: #60a5fa;
+        --badge-blue: #2994f2;
+        --badge-orange: #f97316;
+        --badge-lunch: #1d2f2b;
+        --badge-dinner: #2f281f;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+        --float-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 14px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .ledger-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--accent);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      min-width: 0;
+    }
+
+    .ledger-title {
+      margin: 0;
+      font-family: 'Do Hyeon', 'Pretendard', sans-serif;
+      font-size: 24px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .ledger-sub {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--paper-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .month-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .month-btn:active {
+      background: var(--line);
+    }
+
+    .month-label {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: var(--paper-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .view-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .view-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* Calendar view */
+    .calendar-card {
+      padding: 12px 10px 14px;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(40px, 0.95fr);
+      border-bottom: 1px solid var(--line-strong);
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+    }
+
+    .cal-wday {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cal-wday.sun { color: var(--danger); }
+    .cal-wday.sat { color: var(--sat); }
+    .cal-wday.week-sum { color: var(--accent); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(40px, 0.95fr);
+      border-left: 1px solid var(--line);
+      border-top: 1px solid var(--line);
+    }
+
+    .cal-cell {
+      appearance: none;
+      background: var(--paper);
+      border: none;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      min-height: 82px;
+      padding: 4px 2px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      cursor: pointer;
+      color: var(--ink);
+      font-family: inherit;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .cal-cell:active {
+      background: var(--paper-alt);
+    }
+
+    .cal-cell.selected {
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+
+    .cal-cell.other-month {
+      opacity: 0.42;
+      background: var(--paper-alt);
+    }
+
+    .cal-day-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .cal-cell.sun .cal-day-num,
+    .cal-cell.holiday .cal-day-num {
+      color: var(--danger);
+    }
+
+    .cal-cell.sat .cal-day-num {
+      color: var(--sat);
+    }
+
+    .cal-cell.today .cal-day-num {
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 700;
+    }
+
+    .cal-holiday-name {
+      font-size: 10px;
+      line-height: 1.15;
+      color: var(--danger);
+      word-break: keep-all;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cal-gongsu {
+      width: calc(100% - 4px);
+      border-radius: 999px;
+      padding: 2px 4px;
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .cal-gongsu.blue { background: var(--badge-blue); color: #ffffff; }
+    .cal-gongsu.orange { background: var(--badge-orange); color: #ffffff; }
+
+    .cal-week-total {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-alt);
+      min-height: 82px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+      min-width: 0;
+      word-break: keep-all;
+    }
+
+    .cal-week-total.empty {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .cal-place {
+      font-size: 11px;
+      line-height: 1.2;
+      color: var(--ink);
+      font-weight: 500;
+      max-width: 100%;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-all;
+    }
+
+    .day-detail-card {
+      margin-top: 12px;
+    }
+
+    .day-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--line-strong);
+    }
+
+    .day-detail-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .floating-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.92;
+    }
+
+    /* Layout grid on wide screens */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 780px) {
+      .workspace {
+        grid-template-columns: 340px 1fr;
+        align-items: start;
+      }
+      .form-card {
+        position: sticky;
+        top: 16px;
+      }
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--line-strong);
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .edit-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .edit-badge.visible {
+      display: inline-block;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .weekday-pill {
+      flex-shrink: 0;
+      min-width: 44px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13.5px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .weekday-pill.sun {
+      color: var(--danger);
+    }
+
+    input[type="date"],
+    input[type="time"],
+    input[type="text"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper-alt);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14.5px;
+    }
+
+    input[type="date"],
+    input[type="time"] {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--paper);
+    }
+
+    .place-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .place-chip {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper-alt);
+      color: var(--ink-muted);
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .place-chip:active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Meal checkboxes */
+    .meal-checks {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .meal-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper-alt);
+      cursor: pointer;
+      user-select: none;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .meal-check:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .meal-check.wood:has(input:checked) {
+      border-color: var(--badge-blue);
+      background: rgba(30, 136, 229, 0.12);
+      color: var(--badge-blue);
+    }
+
+    .meal-check.progress:has(input:checked) {
+      border-color: var(--badge-orange);
+      background: rgba(234, 88, 12, 0.12);
+      color: var(--badge-orange);
+    }
+
+    .meal-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Live calculation preview */
+    .calc-preview {
+      grid-column: 1 / -1;
+      background: var(--paper-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .calc-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .calc-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .calc-deducts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .deduct-tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--badge-lunch);
+      color: var(--ink);
+    }
+
+    .deduct-tag.dinner {
+      background: var(--badge-dinner);
+    }
+
+    .calc-value {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .calc-value.error {
+      font-size: 13px;
+      color: var(--danger);
+      font-family: inherit;
+    }
+
+    .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      height: 42px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 16px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--paper-alt);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+    }
+
+    /* Ledger list */
+    .list-header-meta {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entry-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 12px;
+      align-items: center;
+      padding: 11px 12px;
+      background: var(--paper-alt);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+    }
+
+    .entry-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .entry-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .entry-date {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .entry-day {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .entry-day.sun {
+      color: var(--danger);
+    }
+
+    .entry-type-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .entry-type-badge.wood {
+      background: var(--badge-blue);
+    }
+
+    .entry-type-badge.progress {
+      background: var(--badge-orange);
+    }
+
+    .entry-place {
+      flex: 1;
+      min-width: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: keep-all;
+    }
+
+    .entry-bottom {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .entry-time {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+    }
+
+    .entry-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .entry-hours {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .row-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .mini-btn.danger {
+      color: var(--danger);
+      border-color: transparent;
+      background: var(--danger-soft);
+    }
+
+    /* Floating bottom-right monthly total */
+    .floating-total {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 50;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: var(--float-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1px;
+      pointer-events: auto;
+    }
+
+    .floating-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .floating-hours {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="ledger-header">
+      <div class="title-group">
+        <h1 class="ledger-title">📒 일일업무일지</h1>
+      </div>
+      <div class="header-controls">
+        <div class="view-switch" role="tablist" aria-label="보기 전환">
+          <button type="button" class="view-btn" id="viewListBtn" role="tab">목록</button>
+          <button type="button" class="view-btn" id="viewCalendarBtn" role="tab">달력</button>
+        </div>
+        <div class="month-nav" aria-label="월 선택">
+          <button type="button" class="month-btn" id="prevMonthBtn" aria-label="이전 달">‹</button>
+          <span class="month-label" id="monthLabel">2026.12</span>
+          <button type="button" class="month-btn" id="nextMonthBtn" aria-label="다음 달">›</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace" id="listWorkspace">
+      <section class="card form-card" aria-label="업무 기록 입력">
+        <div class="section-head">
+          <h2 id="formTitle">새 업무 기록</h2>
+          <span class="edit-badge" id="editBadge">수정 중</span>
+        </div>
+
+        <form id="workForm" class="form-grid">
+          <div class="field full">
+            <label for="dateInput">날짜 · 요일</label>
+            <div class="date-row">
+              <input type="date" id="dateInput" required />
+              <div class="weekday-pill" id="weekdayPill">목</div>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label for="placeInput">장소</label>
+            <input type="text" id="placeInput" placeholder="예: 본사, 강남 현장, 재택" required autocomplete="off" />
+            <div class="place-chips" id="placeChips"></div>
+          </div>
+
+          <div class="field">
+            <label for="startInput">시작시간</label>
+            <input type="time" id="startInput" value="08:00" required />
+          </div>
+
+          <div class="field">
+            <label for="endInput">끝난시간</label>
+            <input type="time" id="endInput" value="17:00" required />
+          </div>
+
+          <div class="meal-checks" role="group" aria-label="식사시간 차감">
+            <label class="meal-check" for="lunchCheck">
+              <input type="checkbox" id="lunchCheck" />
+              <span>점심식사</span>
+            </label>
+            <label class="meal-check" for="dinnerCheck">
+              <input type="checkbox" id="dinnerCheck" />
+              <span>저녁식사</span>
+            </label>
+          </div>
+
+          <div class="meal-checks" role="group" aria-label="작업 구분">
+            <label class="meal-check wood" for="woodCheck">
+              <input type="checkbox" id="woodCheck" />
+              <span>목작업</span>
+            </label>
+            <label class="meal-check progress" for="progressCheck">
+              <input type="checkbox" id="progressCheck" />
+              <span>진행</span>
+            </label>
+          </div>
+
+          <div class="calc-preview">
+            <div class="calc-meta">
+              <span class="calc-label">자동 계산 총시간</span>
+            </div>
+            <div class="calc-value" id="calcValue">8시간</div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;">취소</button>
+            <button type="submit" class="btn btn-primary" id="submitBtn">기록 추가</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-label="월간 기록 목록">
+        <div class="section-head">
+          <h2>월간 기록</h2>
+          <span class="list-header-meta" id="listCount">0건</span>
+        </div>
+        <div id="entryList" class="entry-list"></div>
+      </section>
+    </main>
+
+    <section id="calendarWorkspace" style="display:none;">
+      <div class="card calendar-card" aria-label="공수 달력">
+        <div class="cal-weekdays">
+          <div class="cal-wday">월</div>
+          <div class="cal-wday">화</div>
+          <div class="cal-wday">수</div>
+          <div class="cal-wday">목</div>
+          <div class="cal-wday">금</div>
+          <div class="cal-wday sat">토</div>
+          <div class="cal-wday sun">일</div>
+          <div class="cal-wday week-sum">주계</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="card day-detail-card" id="dayDetailCard" style="display:none;">
+        <div class="day-detail-head">
+          <h2 class="day-detail-title" id="dayDetailTitle">선택한 날짜</h2>
+          <button type="button" class="btn btn-primary" id="dayAddBtn" style="flex:0 0 auto; height:38px; padding:0 12px; font-size:13px;">+ 이날 기록 추가</button>
+        </div>
+        <div id="dayDetailList" class="entry-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="floating-total" aria-label="이번 달 총시간 합계">
+    <span class="floating-label" id="floatingLabel">12월 총시간</span>
+    <span class="floating-hours" id="floatingHours">0시간</span>
+  </aside>
+
+  <script>
+    (function () {
+      const ENTRY_PREFIX = "worklog_entry_";
+      const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+      const monthLabel = document.getElementById("monthLabel");
+      const prevMonthBtn = document.getElementById("prevMonthBtn");
+      const nextMonthBtn = document.getElementById("nextMonthBtn");
+
+      const form = document.getElementById("workForm");
+      const formTitle = document.getElementById("formTitle");
+      const editBadge = document.getElementById("editBadge");
+      const dateInput = document.getElementById("dateInput");
+      const weekdayPill = document.getElementById("weekdayPill");
+      const placeInput = document.getElementById("placeInput");
+      const placeChips = document.getElementById("placeChips");
+      const startInput = document.getElementById("startInput");
+      const endInput = document.getElementById("endInput");
+      const lunchCheck = document.getElementById("lunchCheck");
+      const dinnerCheck = document.getElementById("dinnerCheck");
+      const woodCheck = document.getElementById("woodCheck");
+      const progressCheck = document.getElementById("progressCheck");
+      const calcValue = document.getElementById("calcValue");
+      const submitBtn = document.getElementById("submitBtn");
+      const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+      const listCount = document.getElementById("listCount");
+      const entryList = document.getElementById("entryList");
+      const floatingLabel = document.getElementById("floatingLabel");
+      const floatingHours = document.getElementById("floatingHours");
+
+      const viewListBtn = document.getElementById("viewListBtn");
+      const viewCalendarBtn = document.getElementById("viewCalendarBtn");
+      const listWorkspace = document.getElementById("listWorkspace");
+      const calendarWorkspace = document.getElementById("calendarWorkspace");
+      const calGrid = document.getElementById("calGrid");
+      const dayDetailCard = document.getElementById("dayDetailCard");
+      const dayDetailTitle = document.getElementById("dayDetailTitle");
+      const dayDetailList = document.getElementById("dayDetailList");
+      const dayAddBtn = document.getElementById("dayAddBtn");
+
+      const HOLIDAYS = {
+        "01-01": "새해",
+        "03-01": "삼일절",
+        "05-05": "어린이날",
+        "06-06": "현충일",
+        "08-15": "광복절",
+        "10-03": "개천절",
+        "10-09": "한글날",
+        "12-25": "크리스마스"
+      };
+
+      let editingId = null;
+      let confirmingDeleteId = null;
+      let activeView = sessionStorage.getItem("worklog_view") === "list" ? "list" : "calendar";
+      let selectedCalDate = null;
+
+      function todayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      let currentYear = Number(todayStr().slice(0, 4));
+      let currentMonth = Number(todayStr().slice(5, 7));
+
+      function getWeekday(dateStr) {
+        if (!dateStr) return "";
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return WEEKDAYS[dt.getDay()];
+      }
+
+      function toMinutes(timeStr) {
+        if (!timeStr || !timeStr.includes(":")) return null;
+        const [h, m] = timeStr.split(":").map(Number);
+        if (Number.isNaN(h) || Number.isNaN(m)) return null;
+        return h * 60 + m;
+      }
+
+      function calculateWork(startStr, endStr, lunchChecked, dinnerChecked) {
+        const startMin = toMinutes(startStr);
+        let endMin = toMinutes(endStr);
+        if (startMin === null || endMin === null || endMin === startMin) {
+          return { valid: false, netMin: 0 };
+        }
+        if (endMin < startMin) {
+          endMin += 24 * 60;
+        }
+        const deductMin = (lunchChecked ? 60 : 0) + (dinnerChecked ? 60 : 0);
+        const netMin = Math.max(0, (endMin - startMin) - deductMin);
+        return { valid: true, netMin };
+      }
+
+      function formatDuration(totalMin) {
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (m === 0) return `${h}시간`;
+        if (h === 0) return `${m}분`;
+        return `${h}시간 ${m}분`;
+      }
+
+      function loadAllEntries() {
+        const items = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith(ENTRY_PREFIX)) {
+            try {
+              const parsed = JSON.parse(localStorage.getItem(key));
+              if (parsed && parsed.id && parsed.date) {
+                items.push(parsed);
+              }
+            } catch (_) {}
+          }
+        }
+        return items;
+      }
+
+      function saveEntry(entry) {
+        localStorage.setItem(ENTRY_PREFIX + entry.id, JSON.stringify(entry));
+      }
+
+      function removeEntry(id) {
+        localStorage.removeItem(ENTRY_PREFIX + id);
+      }
+
+      function updateWeekdayPill() {
+        const day = getWeekday(dateInput.value);
+        weekdayPill.textContent = day || "-";
+        weekdayPill.classList.toggle("sun", day === "일");
+      }
+
+      function updateCalcPreview() {
+        const res = calculateWork(
+          startInput.value,
+          endInput.value,
+          lunchCheck.checked,
+          dinnerCheck.checked
+        );
+        if (!res.valid) {
+          calcValue.textContent = "시간 확인 필요";
+          calcValue.classList.add("error");
+          submitBtn.disabled = true;
+          return;
+        }
+        calcValue.classList.remove("error");
+        calcValue.textContent = formatDuration(res.netMin);
+        submitBtn.disabled = false;
+      }
+
+      function renderPlaceChips(allEntries) {
+        const seen = new Set();
+        const recent = [];
+        const sorted = [...allEntries].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        for (const item of sorted) {
+          const p = (item.place || "").trim();
+          if (p && !seen.has(p)) {
+            seen.add(p);
+            recent.push(p);
+            if (recent.length >= 5) break;
+          }
+        }
+        placeChips.innerHTML = "";
+        recent.forEach((place) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "place-chip";
+          btn.textContent = place;
+          btn.addEventListener("click", () => {
+            placeInput.value = place;
+            placeInput.focus();
+          });
+          placeChips.appendChild(btn);
+        });
+      }
+
+      function resetFormToDefault() {
+        editingId = null;
+        formTitle.textContent = "새 업무 기록";
+        editBadge.classList.remove("visible");
+        submitBtn.textContent = "기록 추가";
+        cancelEditBtn.style.display = "none";
+
+        const ym = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+        const today = todayStr();
+        dateInput.value = today.startsWith(ym) ? today : `${ym}-01`;
+        placeInput.value = "";
+        startInput.value = "08:00";
+        endInput.value = "17:00";
+        lunchCheck.checked = false;
+        dinnerCheck.checked = false;
+        woodCheck.checked = false;
+        progressCheck.checked = false;
+        updateWeekdayPill();
+        updateCalcPreview();
+      }
+
+      function startEdit(entry) {
+        editingId = entry.id;
+        formTitle.textContent = "업무 기록 수정";
+        editBadge.classList.add("visible");
+        submitBtn.textContent = "수정 저장";
+        cancelEditBtn.style.display = "inline-block";
+
+        dateInput.value = entry.date;
+        placeInput.value = entry.place;
+        startInput.value = entry.start;
+        endInput.value = entry.end;
+        woodCheck.checked = Boolean(entry.woodChecked);
+        progressCheck.checked = Boolean(entry.progressChecked);
+        if (typeof entry.lunchChecked === "boolean" || typeof entry.dinnerChecked === "boolean") {
+          lunchCheck.checked = Boolean(entry.lunchChecked);
+          dinnerCheck.checked = Boolean(entry.dinnerChecked);
+        } else {
+          const sMin = toMinutes(entry.start);
+          const eMin = toMinutes(entry.end);
+          const rawMin = sMin !== null && eMin !== null ? Math.max(0, eMin - sMin) : 0;
+          const savedNet = typeof entry.netMin === "number" ? entry.netMin : rawMin;
+          const diff = rawMin - savedNet;
+          lunchCheck.checked = diff >= 30 && sMin !== null && eMin !== null && eMin > 12 * 60 && sMin < 13 * 60;
+          dinnerCheck.checked = diff >= 90 || (diff >= 30 && !lunchCheck.checked && sMin !== null && eMin !== null && eMin > 20 * 60 && sMin < 21 * 60);
+        }
+        updateWeekdayPill();
+        updateCalcPreview();
+        setView("list");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function setView(view) {
+        activeView = view;
+        sessionStorage.setItem("worklog_view", view);
+        viewListBtn.classList.toggle("active", view === "list");
+        viewCalendarBtn.classList.toggle("active", view === "calendar");
+        viewListBtn.setAttribute("aria-selected", String(view === "list"));
+        viewCalendarBtn.setAttribute("aria-selected", String(view === "calendar"));
+        listWorkspace.style.display = view === "list" ? "grid" : "none";
+        calendarWorkspace.style.display = view === "calendar" ? "block" : "none";
+      }
+
+      function getEntryNetMin(entry) {
+        if (typeof entry.lunchChecked === "boolean" || typeof entry.dinnerChecked === "boolean") {
+          const calc = calculateWork(entry.start, entry.end, Boolean(entry.lunchChecked), Boolean(entry.dinnerChecked));
+          return calc.valid ? calc.netMin : (entry.netMin || 0);
+        }
+        if (typeof entry.netMin === "number") return entry.netMin;
+        const calc = calculateWork(entry.start, entry.end, false, false);
+        return calc.valid ? calc.netMin : 0;
+      }
+
+      function buildEntryRow(entry, netMin) {
+        const day = entry.weekday || getWeekday(entry.date);
+        const row = document.createElement("article");
+        row.className = "entry-row";
+
+        const main = document.createElement("div");
+        main.className = "entry-main";
+
+        const top = document.createElement("div");
+        top.className = "entry-top";
+
+        const dateEl = document.createElement("span");
+        dateEl.className = "entry-date";
+        dateEl.textContent = entry.date.slice(5).replace("-", "/");
+
+        const dayEl = document.createElement("span");
+        dayEl.className = `entry-day${day === "일" ? " sun" : ""}`;
+        dayEl.textContent = day;
+
+        const placeEl = document.createElement("span");
+        placeEl.className = "entry-place";
+        placeEl.textContent = entry.place;
+
+        top.append(dateEl, dayEl, placeEl);
+
+        const bottom = document.createElement("div");
+        bottom.className = "entry-bottom";
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "entry-time";
+        timeEl.textContent = `${entry.start} ~ ${entry.end}`;
+        bottom.appendChild(timeEl);
+
+        if (entry.woodChecked) {
+          const typeEl = document.createElement("span");
+          typeEl.className = "entry-type-badge wood";
+          typeEl.textContent = "목";
+          bottom.appendChild(typeEl);
+        } else if (entry.progressChecked) {
+          const typeEl = document.createElement("span");
+          typeEl.className = "entry-type-badge progress";
+          typeEl.textContent = "진행";
+          bottom.appendChild(typeEl);
+        }
+
+        main.append(top, bottom);
+
+        const right = document.createElement("div");
+        right.className = "entry-right";
+
+        const hoursEl = document.createElement("div");
+        hoursEl.className = "entry-hours";
+        hoursEl.textContent = formatDuration(netMin);
+
+        const btns = document.createElement("div");
+        btns.className = "row-btns";
+
+        if (confirmingDeleteId === entry.id) {
+          const confirmDel = document.createElement("button");
+          confirmDel.type = "button";
+          confirmDel.className = "mini-btn danger";
+          confirmDel.textContent = "삭제 확인";
+          confirmDel.addEventListener("click", () => {
+            removeEntry(entry.id);
+            if (editingId === entry.id) resetFormToDefault();
+            confirmingDeleteId = null;
+            render();
+          });
+
+          const cancelDel = document.createElement("button");
+          cancelDel.type = "button";
+          cancelDel.className = "mini-btn";
+          cancelDel.textContent = "취소";
+          cancelDel.addEventListener("click", () => {
+            confirmingDeleteId = null;
+            render();
+          });
+
+          btns.append(confirmDel, cancelDel);
+        } else {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "mini-btn";
+          editBtn.textContent = "수정";
+          editBtn.addEventListener("click", () => startEdit(entry));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn";
+          delBtn.textContent = "삭제";
+          delBtn.addEventListener("click", () => {
+            confirmingDeleteId = entry.id;
+            render();
+          });
+
+          btns.append(editBtn, delBtn);
+        }
+
+        right.append(hoursEl, btns);
+        row.append(main, right);
+        return row;
+      }
+
+      function renderCalendar(allEntries) {
+        const byDate = new Map();
+        allEntries.forEach((entry) => {
+          if (!byDate.has(entry.date)) byDate.set(entry.date, []);
+          byDate.get(entry.date).push(entry);
+        });
+
+        const firstDay = new Date(currentYear, currentMonth - 1, 1);
+        const startDow = (firstDay.getDay() + 6) % 7;
+        const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+        const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+        const startDate = new Date(currentYear, currentMonth - 1, 1 - startDow);
+        const today = todayStr();
+
+        calGrid.innerHTML = "";
+        let weekMin = 0;
+        for (let i = 0; i < totalCells; i++) {
+          const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, "0");
+          const dayNum = d.getDate();
+          const dayStr = String(dayNum).padStart(2, "0");
+          const dateStr = `${y}-${m}-${dayStr}`;
+          const dow = d.getDay();
+          const isOtherMonth = (d.getFullYear() !== currentYear || d.getMonth() + 1 !== currentMonth);
+          const holidayName = HOLIDAYS[`${m}-${dayStr}`] || "";
+
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "cal-cell";
+          if (isOtherMonth) cell.classList.add("other-month");
+          if (dow === 0) cell.classList.add("sun");
+          if (dow === 6) cell.classList.add("sat");
+          if (holidayName) cell.classList.add("holiday");
+          if (dateStr === today) cell.classList.add("today");
+          if (dateStr === selectedCalDate) cell.classList.add("selected");
+
+          const numEl = document.createElement("span");
+          numEl.className = "cal-day-num";
+          numEl.textContent = String(dayNum);
+          cell.appendChild(numEl);
+
+          if (holidayName) {
+            const holEl = document.createElement("span");
+            holEl.className = "cal-holiday-name";
+            holEl.textContent = holidayName;
+            cell.appendChild(holEl);
+          }
+
+          const dayEntries = byDate.get(dateStr) || [];
+          if (dayEntries.length > 0) {
+            const dayMin = dayEntries.reduce((acc, item) => acc + getEntryNetMin(item), 0);
+            if (!isOtherMonth) weekMin += dayMin;
+            const hours = dayMin / 60;
+            const hasProgress = dayEntries.some((item) => item.progressChecked);
+            const hasWood = dayEntries.some((item) => item.woodChecked);
+            const badgeColor = hasProgress ? "orange" : hasWood ? "blue" : (hours <= 8 ? "blue" : "orange");
+            const badge = document.createElement("span");
+            badge.className = `cal-gongsu ${badgeColor}`;
+            badge.textContent = dayMin % 60 === 0 ? String(hours) : hours.toFixed(1);
+            cell.appendChild(badge);
+
+            const placeEl = document.createElement("span");
+            placeEl.className = "cal-place";
+            placeEl.textContent = dayEntries.map((item) => item.place).join(", ");
+            cell.appendChild(placeEl);
+          }
+
+          cell.addEventListener("click", () => {
+            selectedCalDate = dateStr;
+            renderCalendar(allEntries);
+            renderDayDetail(dateStr, byDate.get(dateStr) || []);
+          });
+
+          calGrid.appendChild(cell);
+
+          if ((i + 1) % 7 === 0) {
+            const weekCell = document.createElement("div");
+            weekCell.className = `cal-week-total${weekMin === 0 ? " empty" : ""}`;
+            if (weekMin === 0) {
+              weekCell.textContent = "-";
+            } else {
+              const wh = weekMin / 60;
+              weekCell.textContent = weekMin % 60 === 0 ? String(wh) : wh.toFixed(1);
+            }
+            calGrid.appendChild(weekCell);
+            weekMin = 0;
+          }
+        }
+
+        if (selectedCalDate) {
+          renderDayDetail(selectedCalDate, byDate.get(selectedCalDate) || []);
+        } else {
+          dayDetailCard.style.display = "none";
+        }
+      }
+
+      function renderDayDetail(dateStr, entries) {
+        dayDetailCard.style.display = "block";
+        const w = getWeekday(dateStr);
+        dayDetailTitle.textContent = `${dateStr.slice(5).replace("-", "/")} (${w})`;
+        dayDetailList.innerHTML = "";
+        if (entries.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.padding = "18px 8px";
+          empty.textContent = "이 날 등록된 근무 기록이 없어요.";
+          dayDetailList.appendChild(empty);
+        } else {
+          entries
+            .slice()
+            .sort((a, b) => a.start.localeCompare(b.start))
+            .forEach((entry) => {
+              dayDetailList.appendChild(buildEntryRow(entry, getEntryNetMin(entry)));
+            });
+        }
+      }
+
+      function render() {
+        const ym = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+        monthLabel.textContent = `${currentYear}.${String(currentMonth).padStart(2, "0")}`;
+        floatingLabel.textContent = `${currentMonth}월 총시간`;
+
+        const allEntries = loadAllEntries();
+        renderPlaceChips(allEntries);
+
+        const monthEntries = allEntries
+          .filter((e) => e.date.startsWith(ym))
+          .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+
+        listCount.textContent = `${monthEntries.length}건`;
+
+        let totalMinutes = 0;
+        entryList.innerHTML = "";
+
+        if (monthEntries.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = `${currentMonth}월에 등록된 업무일지가 아직 없어요.`;
+          entryList.appendChild(empty);
+        } else {
+          monthEntries.forEach((entry) => {
+            const netMin = getEntryNetMin(entry);
+            totalMinutes += netMin;
+            entryList.appendChild(buildEntryRow(entry, netMin));
+          });
+        }
+
+        floatingHours.textContent = formatDuration(totalMinutes);
+        renderCalendar(allEntries);
+      }
+
+      viewListBtn.addEventListener("click", () => setView("list"));
+      viewCalendarBtn.addEventListener("click", () => setView("calendar"));
+      dayAddBtn.addEventListener("click", () => {
+        resetFormToDefault();
+        if (selectedCalDate) {
+          dateInput.value = selectedCalDate;
+          updateWeekdayPill();
+        }
+        setView("list");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      prevMonthBtn.addEventListener("click", () => {
+        currentMonth -= 1;
+        if (currentMonth < 1) {
+          currentMonth = 12;
+          currentYear -= 1;
+        }
+        confirmingDeleteId = null;
+        if (!editingId) resetFormToDefault();
+        render();
+      });
+
+      nextMonthBtn.addEventListener("click", () => {
+        currentMonth += 1;
+        if (currentMonth > 12) {
+          currentMonth = 1;
+          currentYear += 1;
+        }
+        confirmingDeleteId = null;
+        if (!editingId) resetFormToDefault();
+        render();
+      });
+
+      dateInput.addEventListener("change", updateWeekdayPill);
+      startInput.addEventListener("input", updateCalcPreview);
+      endInput.addEventListener("input", updateCalcPreview);
+      lunchCheck.addEventListener("change", updateCalcPreview);
+      dinnerCheck.addEventListener("change", updateCalcPreview);
+      woodCheck.addEventListener("change", () => {
+        if (woodCheck.checked) progressCheck.checked = false;
+      });
+      progressCheck.addEventListener("change", () => {
+        if (progressCheck.checked) woodCheck.checked = false;
+      });
+      cancelEditBtn.addEventListener("click", resetFormToDefault);
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const dateVal = dateInput.value;
+        const placeVal = placeInput.value.trim();
+        const startVal = startInput.value;
+        const endVal = endInput.value;
+        const lunchChecked = lunchCheck.checked;
+        const dinnerChecked = dinnerCheck.checked;
+        const woodChecked = woodCheck.checked;
+        const progressChecked = progressCheck.checked;
+        const calc = calculateWork(startVal, endVal, lunchChecked, dinnerChecked);
+        if (!dateVal || !placeVal || !calc.valid) return;
+
+        const id = editingId || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const entry = {
+          id,
+          date: dateVal,
+          weekday: getWeekday(dateVal),
+          place: placeVal,
+          start: startVal,
+          end: endVal,
+          lunchChecked,
+          dinnerChecked,
+          woodChecked,
+          progressChecked,
+          netMin: calc.netMin,
+          updatedAt: Date.now()
+        };
+        saveEntry(entry);
+
+        const [y, m] = dateVal.split("-").map(Number);
+        currentYear = y;
+        currentMonth = m;
+        confirmingDeleteId = null;
+        resetFormToDefault();
+        render();
+      });
+
+      dateInput.value = todayStr();
+      updateWeekdayPill();
+      updateCalcPreview();
+      setView(activeView);
+      render();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
