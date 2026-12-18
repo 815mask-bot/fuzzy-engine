@@ -845,10 +845,79 @@
       font-weight: 700;
       line-height: 1.2;
     }
+
+    /* Install / In-app banner */
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+    }
+
+    .install-banner.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .install-text {
+      flex: 1;
+      min-width: 180px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .install-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .install-btn {
+      appearance: none;
+      border: none;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .install-close {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: var(--paper);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="app">
+    <div class="install-banner" id="installBanner" role="region" aria-label="앱 설치 안내">
+      <div class="install-text" id="installText">📲 홈 화면에 앱으로 설치하면 주소창 없이 바로 쓸 수 있어요.</div>
+      <div class="install-actions">
+        <button type="button" class="install-btn" id="installActionBtn">앱 설치</button>
+        <button type="button" class="install-close" id="installCloseBtn">닫기</button>
+      </div>
+    </div>
     <header class="ledger-header">
       <div class="title-group">
         <h1 class="ledger-title">📒 일일업무일지</h1>
@@ -1575,6 +1644,72 @@
           navigator.serviceWorker.register("./sw.js").catch(() => {});
         });
       }
+
+      // KakaoTalk in-app redirect & PWA one-tap install banner
+      const installBanner = document.getElementById("installBanner");
+      const installText = document.getElementById("installText");
+      const installActionBtn = document.getElementById("installActionBtn");
+      const installCloseBtn = document.getElementById("installCloseBtn");
+
+      const ua = navigator.userAgent || "";
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isKakao = /KAKAOTALK/i.test(ua);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+      let deferredPrompt = null;
+
+      function openInChrome() {
+        const target = location.host + location.pathname + location.search;
+        location.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;end`;
+      }
+
+      if (!isStandalone) {
+        if (isKakao && isAndroid) {
+          installText.textContent = "📲 앱으로 설치하려면 크롬에서 열어 주세요.";
+          installActionBtn.textContent = "크롬으로 열기";
+          installActionBtn.addEventListener("click", openInChrome);
+          installBanner.classList.add("visible");
+          if (!sessionStorage.getItem("kakao_chrome_tried")) {
+            sessionStorage.setItem("kakao_chrome_tried", "1");
+            openInChrome();
+          }
+        } else if (isKakao && isIOS) {
+          installText.textContent = "📲 아래 공유 버튼 → 'Safari로 열기' 후 '홈 화면에 추가'를 누르면 앱처럼 쓸 수 있어요.";
+          installActionBtn.style.display = "none";
+          installBanner.classList.add("visible");
+        }
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone && !sessionStorage.getItem("install_dismissed")) {
+          installText.textContent = "📲 바탕화면에 '일일업무일지' 앱을 바로 설치할 수 있어요.";
+          installActionBtn.textContent = "앱 설치";
+          installActionBtn.style.display = "inline-block";
+          installBanner.classList.add("visible");
+        }
+      });
+
+      installActionBtn.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice.catch(() => null);
+        deferredPrompt = null;
+        if (choice && choice.outcome === "accepted") {
+          installBanner.classList.remove("visible");
+        }
+      });
+
+      installCloseBtn.addEventListener("click", () => {
+        sessionStorage.setItem("install_dismissed", "1");
+        installBanner.classList.remove("visible");
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installBanner.classList.remove("visible");
+      });
     })();
   </script>
 </body>
